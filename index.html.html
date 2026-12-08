@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>शेतकरी पीक हिशोब आणि नफा-तोटा प्रणाली</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans Devanagari"', 'Inter', 'sans-serif']
+          },
+          colors: {
+            farm: {
+              dark: '#1b4332',
+              primary: '#2d6a4f',
+              light: '#40916c',
+              cream: '#faf7f0',
+              sand: '#f3efe4',
+              earth: '#6f4e37'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #faf7f0;
+      color: #1f2937;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Custom scrollbar for horizontal tables on mobile */
+    .table-scroll::-webkit-scrollbar {
+      height: 6px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background-color: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-24">
+  <!-- Top Header -->
+  <header class="bg-farm-dark text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-farm-light/25 text-lg" aria-hidden="true">🌾</span>
+          <h1 class="text-base sm:text-xl font-bold tracking-tight truncate">
+            शेतकरी पीक हिशोब आणि नफा-तोटा प्रणाली
+          </h1>
+        </div>
+        <p class="text-xs text-emerald-100/90 mt-0.5 truncate">
+          मास्टर शीट नमुना • खर्च, विक्री, ब्रेक-ईव्हन व मार्गदर्शन
+        </p>
+      </div>
+      <button
+        type="button"
+        onclick="switchTab('settings')"
+        class="shrink-0 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 transition text-xs sm:text-sm font-medium flex items-center gap-1.5"
+        aria-label="सेटिंग्ज आणि मार्गदर्शन"
+      >
+        <span>⚙️</span>
+        <span class="hidden sm:inline">सेटिंग्ज</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Toast / Message Banner (replaces alert()) -->
+  <div id="toastBanner" class="fixed top-16 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-md hidden">
+    <div id="toastInner" class="rounded-2xl px-4 py-3 shadow-lg border text-sm font-medium flex items-center justify-between gap-3 bg-white text-gray-900 border-emerald-200">
+      <span id="toastText"></span>
+      <button type="button" onclick="hideToast()" class="text-xs px-2 py-1 rounded-lg bg-gray-100 hover:bg-gray-200">बंद</button>
+    </div>
+  </div>
+
+  <!-- Main Content Container -->
+  <main class="max-w-4xl mx-auto px-3 sm:px-5 pt-4 space-y-5">
+
+    <!-- ==================== TAB 1: सारांश (SUMMARY DASHBOARD) ==================== -->
+    <section id="tab-summary" class="space-y-5">
+      <!-- Crop / Batch Filter Bar -->
+      <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-amber-900/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <label for="summaryCropFilter" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider">
+            पीक / बॅच निवडा
+          </label>
+          <p class="text-xs text-gray-600 mt-0.5">निवडलेल्या पिकाचा खर्च, विक्री व ब्रेक-ईव्हन पहा</p>
+        </div>
+        <div class="flex items-center gap-2 w-full sm:w-auto">
+          <select
+            id="summaryCropFilter"
+            onchange="renderAll()"
+            class="w-full sm:w-64 rounded-xl border border-gray-300 bg-farm-cream px-3.5 py-2.5 text-sm font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-farm-primary"
+          ></select>
+        </div>
+      </div>
+
+      <!-- 4 KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-emerald-900/10">
+          <p class="text-xs font-medium text-gray-500">एकूण विक्री उत्पन्न</p>
+          <p id="kpiSales" class="text-lg sm:text-2xl font-bold text-farm-primary mt-1 tabular-nums">₹0</p>
+          <p id="kpiSalesQty" class="text-xs text-gray-500 mt-1 tabular-nums">विक्री: 0.00 क्विंटल</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-amber-900/10">
+          <p class="text-xs font-medium text-gray-500">एकूण खर्च</p>
+          <p id="kpiExpense" class="text-lg sm:text-2xl font-bold text-amber-800 mt-1 tabular-nums">₹0</p>
+          <p id="kpiBreakEvenKg" class="text-xs text-gray-500 mt-1 tabular-nums">ब्रेक-ईव्हन: ₹0.00/किलो</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-emerald-900/10">
+          <p class="text-xs font-medium text-gray-500">निव्वळ नफा / तोटा</p>
+          <p id="kpiNet" class="text-lg sm:text-2xl font-bold mt-1 tabular-nums">₹0</p>
+          <p id="kpiNetPerKg" class="text-xs text-gray-500 mt-1 tabular-nums">प्रति किलो: ₹0.00</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-emerald-900/10">
+          <p class="text-xs font-medium text-gray-500">नफा प्रमाण (%)</p>
+          <p id="kpiMargin" class="text-lg sm:text-2xl font-bold text-farm-dark mt-1 tabular-nums">0.0%</p>
+          <p id="kpiAvgRate" class="text-xs text-gray-500 mt-1 tabular-nums">सरासरी दर: ₹0/क्विं.</p>
+        </div>
+      </div>
+
+      <!-- Quick Action Buttons -->
+      <div class="grid grid-cols-2 gap-3">
+        <button
+          type="button"
+          onclick="switchTab('expense')"
+          class="rounded-2xl bg-amber-700 hover:bg-amber-800 active:scale-[0.99] text-white py-3.5 px-4 font-semibold text-sm sm:text-base shadow-sm transition flex items-center justify-center gap-2"
+        >
+          <span>➕</span>
+          <span>खर्च नोंदवा</span>
+        </button>
+        <button
+          type="button"
+          onclick="switchTab('sales')"
+          class="rounded-2xl bg-farm-primary hover:bg-farm-dark active:scale-[0.99] text-white py-3.5 px-4 font-semibold text-sm sm:text-base shadow-sm transition flex items-center justify-center gap-2"
+        >
+          <span>💰</span>
+          <span>विक्री नोंदवा</span>
+        </button>
+      </div>
+
+      <!-- Break-even & Target Rate Simulator ("दर व नफा अंदाज") -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-amber-900/10 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-gray-900 flex items-center gap-2">
+              <span>🧮</span>
+              <span>दर व नफा अंदाज (ब्रेक-ईव्हन कॅल्क्युलेटर)</span>
+            </h2>
+            <p class="text-xs sm:text-sm text-gray-600 mt-0.5">
+              अंदाजित विक्री दर टाकून एकूण खर्च वजा जाता किती नफा किंवा तोटा होईल ते पहा.
+            </p>
+          </div>
+          <span id="simBadge" class="self-start sm:self-center text-xs font-semibold px-3 py-1 rounded-full bg-emerald-100 text-farm-dark">
+            ब्रेक-ईव्हन: ₹0.00 / किलो
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div>
+            <label for="simQtyQtl" class="block text-xs font-semibold text-gray-700 mb-1">
+              अंदाजित माल (क्विंटल)
+            </label>
+            <input
+              id="simQtyQtl"
+              type="number"
+              step="0.01"
+              min="0"
+              value="12"
+              oninput="renderSimulator()"
+              class="w-full rounded-xl border border-gray-300 bg-farm-cream px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-farm-primary"
+            />
+            <p id="simQtyKgHint" class="text-[11px] text-gray-500 mt-1">१,२०० किलो</p>
+          </div>
+
+          <div>
+            <label for="simExtraCost" class="block text-xs font-semibold text-gray-700 mb-1">
+              एकूण खर्च / वाहतूक खर्च (₹)
+            </label>
+            <input
+              id="simExtraCost"
+              type="number"
+              step="1"
+              min="0"
+              value="16210"
+              oninput="renderSimulator()"
+              class="w-full rounded-xl border border-gray-300 bg-farm-cream px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-farm-primary"
+            />
+            <button
+              type="button"
+              onclick="useCurrentFilteredExpense()"
+              class="text-[11px] text-farm-primary font-semibold mt-1 hover:underline"
+            >
+              सध्याचा खर्च वापरा
+            </button>
+          </div>
+
+          <div>
+            <label for="simTargetRateKg" class="block text-xs font-semibold text-gray-700 mb-1">
+              लक्ष्य विक्री दर (₹ / किलो)
+            </label>
+            <input
+              id="simTargetRateKg"
+              type="number"
+              step="0.5"
+              min="0"
+              value="45"
+              oninput="renderSimulator()"
+              class="w-full rounded-xl border border-gray-300 bg-farm-cream px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-farm-primary"
+            />
+            <p id="simRateQtlHint" class="text-[11px] text-gray-500 mt-1">₹४,५०० / क्विंटल</p>
+          </div>
+        </div>
+
+        <div id="simResultBox" class="rounded-2xl bg-farm-sand p-3.5 sm:p-4 border border-amber-900/10 grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <span class="text-xs text-gray-600 block">अंदाजित विक्री</span>
+            <span id="simEstRevenue" class="text-base sm:text-lg font-bold text-gray-900 tabular-nums">₹0</span>
+          </div>
+          <div>
+            <span class="text-xs text-gray-600 block">एकूण खर्च</span>
+            <span id="simEstCost" class="text-base sm:text-lg font-bold text-amber-800 tabular-nums">₹0</span>
+          </div>
+          <div>
+            <span class="text-xs text-gray-600 block">अंदाजित नफा / तोटा</span>
+            <span id="simEstProfit" class="text-base sm:text-lg font-bold tabular-nums">₹0</span>
+          </div>
+          <div>
+            <span class="text-xs text-gray-600 block">ब्रेक-ईव्हन दर</span>
+            <span id="simBreakEvenOut" class="text-base sm:text-lg font-bold text-farm-dark tabular-nums">₹0/किलो</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Crop-wise Summary Table -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-amber-900/10 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-gray-900">पीकनिहाय हिशोब तक्ता</h2>
+            <p class="text-xs text-gray-600">प्रत्येक पीक/बॅचचा खर्च, विक्री, नफा आणि ब्रेक-ईव्हन दर</p>
+          </div>
+        </div>
+
+        <div class="table-scroll overflow-x-auto rounded-xl border border-gray-200">
+          <table class="min-w-full text-left border-collapse text-xs sm:text-sm">
+            <thead class="bg-farm-sand text-gray-800 font-semibold">
+              <tr>
+                <th class="py-3 px-3 whitespace-nowrap">पीक / बॅच</th>
+                <th class="py-3 px-3 whitespace-nowrap text-right">विक्री (क्विंटल)</th>
+                <th class="py-3 px-3 whitespace-nowrap text-right">एकूण खर्च (₹)</th>
+                <th class="py-3 px-3 whitespace-nowrap text-right">एकूण विक्री (₹)</th>
+                <th class="py-3 px-3 whitespace-nowrap text-right">निव्वळ नफा/तोटा (₹)</th>
+                <th class="py-3 px-3 whitespace-nowrap text-right">सरासरी दर (₹/क्विं. व ₹/किलो)</th>
+                <th class="py-3 px-3 whitespace-nowrap text-right">ब्रेक-ईव्हन दर (₹/क्विं. व ₹/किलो)</th>
+              </tr>
+            </thead>
+            <tbody id="cropSummaryBody" class="divide-y divide-gray-100 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: खर्च नोंद (EXPENSE LOG) ==================== -->
+    <section id="tab-expense" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-amber-900/10">
+        <h2 class="text-base sm:text-lg font-bold text-gray-900 flex items-center gap-2 mb-4">
+          <span>🧾</span>
+          <span>नवीन खर्च नोंदवा</span>
+        </h2>
+
+        <form id="expenseForm" onsubmit="handleAddExpense(event)" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="expDate" class="block text-xs font-semibold text-gray-700 mb-1">तारीख *</label>
+              <input
+                id="expDate"
+                type="date"
+                required
+                class="w-full rounded-xl border border-gray-300 bg-farm-cream px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-farm-primary"
+              />
+            </div>
+
+            <div>
+              <label for="expCrop" class="block text-xs font-semibold text-gray-700 mb-1">पीक / बॅच *</label>
+              <div class="flex gap-2">
+                <select
+                  id="expCrop"
+                  required
+                  class="w-full rounded-xl border border-gray-300 bg-farm-cream px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-farm-primary"
+                ></select>
+                <button
+                  type="button"
+                  onclick="promptAddCrop('expCrop')"
+                  class="shrink-0 px-3 py-2.5 rounded-xl bg-farm-sand hover:bg-amber-200/60 border border-amber-900/15 text-xs font-bold text-gray-800"
+                  title="नवीन पीक/बॅच जोडा"
+                >
+                  + पीक
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="expCategory" class="block text-xs font-semibold text-gray-700 mb-1">खर्च प्रकार *</label>
+              <select
+                id="expCategory"
+                required
+                class="w-full rounded-xl border border-gray-300 bg-farm-cream px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-farm-primary"
+              ></select>
+            </div>
+
+            <div>
+              <label for="expAmount" class="block text-xs font-semibold text-gray-700 mb-1">रक्कम (₹) *</label>
+              <input
+                id="expAmount"
+                type="number"
+                step="0.01"
+                min="0"
+                required
+                placeholder="उदा. 10000"
+                class="w-full rounded-xl border border-gray-300 bg-farm-cream px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-farm-primary"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="expNote" class="block text-xs font-semibold text-gray-700 mb-1">टीप / तपशील</label>
+            <input
+              id="expNote"
+              type="text"
+              placeholder="उदा. जालना ते वाकड टेम्पो भाडे किंवा खत/मजुरी"
+              class="w-full rounded-xl border border-gray-300 bg-farm-cream px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-farm-primary"
+            />
+          </div>
+
+          <button
+            type="submit"
+            class="w-full sm:w-auto px-6 py-3 rounded-xl bg-farm-primary hover:bg-farm-dark active:scale-[0.99] text-white font-semibold text-sm shadow-sm transition"
+          >
+            खर्च जतन करा
+          </button>
+        </form>
+      </div>
+
+      <!-- Recorded Expenses List -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-amber-900/10 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-gray-900">नोंदवलेले खर्च</h3>
+          <span id="expenseCountBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900">0 नोंदी</span>
+        </div>
+        <div id="expenseList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: विक्री नोंद (SALES LOG) ==================== -->
+    <section id="tab-sales" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-amber-900/10">
+        <h2 class="text-base sm:text-lg font-bold text-gray-900 flex items-center gap-2 mb-4">
+          <span>📦</span>
+          <span>नवीन विक्री नोंदवा</span>
+        </h2>
+
+        <form id="saleForm" onsubmit="handleAddSale(event)" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="saleDate" class="block text-xs font-semibold text-gray-700 mb-1">तारीख *</label>
+              <input
+                id="saleDate"
+                type="date"
+                required
+                class="w-full rounded-xl border border-gray-300 bg-farm-cream px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-farm-primary"
+              />
+            </div>
+
+            <div>
+              <label for="saleCrop" class="block text-xs font-semibold text-gray-700 mb-1">पीक / बॅच *</label>
+              <div class="flex gap-2">
+                <select
+                  id="saleCrop"
+                  required
+                  class="w-full rounded-xl border border-gray-300 bg-farm-cream px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-farm-primary"
+                ></select>
+                <button
+                  type="button"
+                  onclick="promptAddCrop('saleCrop')"
+                  class="shrink-0 px-3 py-2.5 rounded-xl bg-farm-sand hover:bg-amber-200/60 border border-amber-900/15 text-xs font-bold text-gray-800"
+                  title="नवीन पीक/बॅच जोडा"
+                >
+                  + पीक
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="saleQtyQtl" class="block text-xs font-semibold text-gray-700 mb-1">वजन (क्विंटल) *</label>
+              <input
+                id="saleQtyQtl"
+                type="number"
+                step="0.01"
+                min="0.01"
+                required
+                placeholder="उदा. 4"
+                oninput="updateSaleAutoFields()"
+                class="w-full rounded-xl border border-gray-300 bg-farm-cream px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-farm-primary"
+              />
+              <p id="saleAutoKg" class="text-xs text-farm-primary font-medium mt-1">
+                वजन (किलो): ० किलो
+              </p>
+            </div>
+
+            <div>
+              <label for="saleRateQtl" class="block text-xs font-semibold text-gray-700 mb-1">दर (₹ / क्विंटल) *</label>
+              <input
+                id="saleRateQtl"
+                type="number"
+                step="1"
+                min="0"
+                required
+                placeholder="उदा. 4000"
+                oninput="updateSaleAutoFields()"
+                class="w-full rounded-xl border border-gray-300 bg-farm-cream px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-farm-primary"
+              />
+              <p id="saleAutoRateKg" class="text-xs text-farm-primary font-medium mt-1">
+                दर (₹ / किलो): ₹०.००
+              </p>
+            </div>
+          </div>
+
+          <!-- Auto-calculated total amount highlight -->
+          <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5 flex items-center justify-between">
+            <div>
+              <span class="text-xs font-semibold text-farm-dark block">एकूण विक्री रक्कम (आपोआप गणना)</span>
+              <span class="text-[11px] text-gray-600">वजन (क्विंटल) × दर (₹/क्विंटल)</span>
+            </div>
+            <span id="saleAutoTotal" class="text-lg sm:text-xl font-bold text-farm-dark tabular-nums">₹0</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="saleChannel" class="block text-xs font-semibold text-gray-700 mb-1">विक्री ठिकाण / प्रकार *</label>
+              <select
+                id="saleChannel"
+                required
+                class="w-full rounded-xl border border-gray-300 bg-farm-cream px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-farm-primary"
+              ></select>
+            </div>
+
+            <div>
+              <label for="saleNote" class="block text-xs font-semibold text-gray-700 mb-1">ग्राहक / टीप</label>
+              <input
+                id="saleNote"
+                type="text"
+                placeholder="उदा. ४ क्विंटल पक्की ऑर्डर किंवा सोसायटी स्टॉल"
+                class="w-full rounded-xl border border-gray-300 bg-farm-cream px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-farm-primary"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            class="w-full sm:w-auto px-6 py-3 rounded-xl bg-farm-primary hover:bg-farm-dark active:scale-[0.99] text-white font-semibold text-sm shadow-sm transition"
+          >
+            विक्री नोंद जतन करा
+          </button>
+        </form>
+      </div>
+
+      <!-- Recorded Sales List -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-amber-900/10 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-gray-900">नोंदवलेली विक्री</h3>
+          <span id="saleCountBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-farm-dark">0 नोंदी</span>
+        </div>
+        <div id="saleList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: मार्गदर्शन व सेटिंग्ज (GUIDANCE & SETTINGS) ==================== -->
+    <section id="tab-settings" class="hidden space-y-5">
+      <!-- Practical Marathi Guidance Cards -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-amber-900/10 space-y-3.5">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-gray-900 flex items-center gap-2">
+            <span>💡</span>
+            <span>शेतकरी मार्गदर्शन (प्रायोगिक प्रश्नोत्तरे)</span>
+          </h2>
+          <p class="text-xs text-gray-600 mt-0.5">वाहतूक, ब्रेक-ईव्हन, सोसायटी विक्री आणि साठवणुकीचे सोपे नियम</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="rounded-2xl bg-farm-cream p-3.5 border border-amber-900/10">
+            <h3 class="text-sm font-bold text-farm-dark">१. प्रति किलो वाहतूक खर्च कसा मोजावा?</h3>
+            <p class="text-xs text-gray-700 mt-1.5 leading-relaxed">
+              एकूण गाडी भाड्याला एकूण किलो वजनाने भागा. उदा. ₹१०,००० भाड्यात १२ क्विंटल (१,२०० किलो) माल आल्यास वाहतूक खर्च <strong>₹८.३३/किलो</strong> पडतो; १० क्विंटलवर ₹१२,००० असल्यास <strong>₹१२.००/किलो</strong> पडतो. जास्त वजनात गाडी भरल्यास प्रति किलो खर्च घटतो.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-farm-cream p-3.5 border border-amber-900/10">
+            <h3 class="text-sm font-bold text-farm-dark">२. ब्रेक-ईव्हन दर म्हणजे काय?</h3>
+            <p class="text-xs text-gray-700 mt-1.5 leading-relaxed">
+              उत्पादन + वाहतूक + पॅकिंग असा एकूण खर्च वसूल होण्यासाठी माल किमान कोणत्या दराने विकायला हवा, तो दर म्हणजे <strong>ब्रेक-ईव्हन दर</strong>. या दरापेक्षा जास्त मिळणारा प्रत्येक रुपया निव्वळ नफ्यात जमा होतो.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-farm-cream p-3.5 border border-amber-900/10">
+            <h3 class="text-sm font-bold text-farm-dark">३. सोसायटी स्टॉल व प्री-ऑर्डर कसे वापरावे?</h3>
+            <p class="text-xs text-gray-700 mt-1.5 leading-relaxed">
+              सोसायटी कमिटीची परवानगी आणि ठराविक वेळ निश्चित ठेवा. आधी २ व ५ किलोच्या प्री-ऑर्डर घेऊन पक्की विक्री पक्की करा आणि सायंकाळी ठराविक मालापुरताच स्टॉल लावून स्वच्छता राखा.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-farm-cream p-3.5 border border-amber-900/10">
+            <h3 class="text-sm font-bold text-farm-dark">४. साठवणूक व भावाचा ताळमेळ कसा साधावा?</h3>
+            <p class="text-xs text-gray-700 mt-1.5 leading-relaxed">
+              वजन घट, ओलावा व खराब होण्याचा धोका लक्षात घेऊन गोण्या हवेशीर व कोरड्या जागी ठेवा. पक्क्या ऑर्डरमधून आधी मोठा खर्च भागवून घेतल्यास उरलेल्या मालाची विक्री अधिक सुरक्षित राहते.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Master Lists Management -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-amber-900/10 space-y-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-gray-900">मास्टर यादी (सेटिंग्ज)</h2>
+          <p class="text-xs text-gray-600">पिके/बॅच, खर्च प्रकार आणि विक्री माध्यमांची यादी येथे व्यवस्थापित करा</p>
+        </div>
+
+        <!-- Crops / Batches -->
+        <div class="space-y-2">
+          <label for="newCropInput" class="block text-xs font-bold text-gray-700">पिके / बॅच यादी</label>
+          <div class="flex gap-2">
+            <input
+              id="newCropInput"
+              type="text"
+              placeholder="उदा. सोयाबीन (बॅच १) किंवा कांदा (बॅच २)"
+              class="flex-1 rounded-xl border border-gray-300 bg-farm-cream px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-farm-primary"
+            />
+            <button
+              type="button"
+              onclick="addMasterItem('crops', 'newCropInput')"
+              class="px-4 py-2 rounded-xl bg-farm-primary hover:bg-farm-dark text-white text-xs sm:text-sm font-semibold"
+            >
+              जोडा
+            </button>
+          </div>
+          <div id="masterCropsChips" class="flex flex-wrap gap-2 pt-1"></div>
+        </div>
+
+        <!-- Expense Categories -->
+        <div class="space-y-2 pt-2 border-t border-gray-100">
+          <label for="newCatInput" class="block text-xs font-bold text-gray-700">खर्च प्रकार यादी</label>
+          <div class="flex gap-2">
+            <input
+              id="newCatInput"
+              type="text"
+              placeholder="उदा. वीज / सिंचन"
+              class="flex-1 rounded-xl border border-gray-300 bg-farm-cream px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-farm-primary"
+            />
+            <button
+              type="button"
+              onclick="addMasterItem('expenseCategories', 'newCatInput')"
+              class="px-4 py-2 rounded-xl bg-farm-primary hover:bg-farm-dark text-white text-xs sm:text-sm font-semibold"
+            >
+              जोडा
+            </button>
+          </div>
+          <div id="masterExpenseCatsChips" class="flex flex-wrap gap-2 pt-1"></div>
+        </div>
+
+        <!-- Sales Channels -->
+        <div class="space-y-2 pt-2 border-t border-gray-100">
+          <label for="newChannelInput" class="block text-xs font-bold text-gray-700">विक्री ठिकाण / प्रकार यादी</label>
+          <div class="flex gap-2">
+            <input
+              id="newChannelInput"
+              type="text"
+              placeholder="उदा. थेट ग्राहक / घरपोच"
+              class="flex-1 rounded-xl border border-gray-300 bg-farm-cream px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-farm-primary"
+            />
+            <button
+              type="button"
+              onclick="addMasterItem('salesChannels', 'newChannelInput')"
+              class="px-4 py-2 rounded-xl bg-farm-primary hover:bg-farm-dark text-white text-xs sm:text-sm font-semibold"
+            >
+              जोडा
+            </button>
+          </div>
+          <div id="masterSalesChannelsChips" class="flex flex-wrap gap-2 pt-1"></div>
+        </div>
+      </div>
+
+      <!-- Data Export & Reset -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-amber-900/10 space-y-3">
+        <h3 class="text-base font-bold text-gray-900">डेटा बॅकअप व रीसेट</h3>
+        <p class="text-xs text-gray-600">
+          तुमच्या नोंदी ब्राउझरमध्ये (localStorage) जतन होतात. CSV फाईल डाउनलोड करा किंवा नमुना डेटा पुन्हा लोड करा.
+        </p>
+        <div class="flex flex-wrap gap-3 pt-1">
+          <button
+            type="button"
+            onclick="exportCSV()"
+            class="px-4 py-2.5 rounded-xl bg-farm-dark hover:bg-farm-primary text-white text-xs sm:text-sm font-semibold transition flex items-center gap-2"
+          >
+            <span>⬇️</span>
+            <span>CSV डाउनलोड करा</span>
+          </button>
+          <button
+            type="button"
+            onclick="resetSampleData()"
+            class="px-4 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs sm:text-sm font-semibold transition flex items-center gap-2"
+          >
+            <span>🔄</span>
+            <span>नमुना डेटा रीसेट करा</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Fixed Bottom Navigation for Mobile-First Ergonomics -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-amber-900/15 shadow-lg">
+    <div class="max-w-4xl mx-auto grid grid-cols-4">
+      <button
+        type="button"
+        id="nav-summary"
+        onclick="switchTab('summary')"
+        class="py-2.5 px-1 flex flex-col items-center justify-center gap-0.5 text-xs font-semibold text-farm-primary border-t-2 border-farm-primary"
+      >
+        <span class="text-base">📊</span>
+        <span>सारांश</span>
+      </button>
+      <button
+        type="button"
+        id="nav-expense"
+        onclick="switchTab('expense')"
+        class="py-2.5 px-1 flex flex-col items-center justify-center gap-0.5 text-xs font-medium text-gray-600 border-t-2 border-transparent hover:text-farm-dark"
+      >
+        <span class="text-base">🧾</span>
+        <span>खर्च नोंद</span>
+      </button>
+      <button
+        type="button"
+        id="nav-sales"
+        onclick="switchTab('sales')"
+        class="py-2.5 px-1 flex flex-col items-center justify-center gap-0.5 text-xs font-medium text-gray-600 border-t-2 border-transparent hover:text-farm-dark"
+      >
+        <span class="text-base">📦</span>
+        <span>विक्री नोंद</span>
+      </button>
+      <button
+        type="button"
+        id="nav-settings"
+        onclick="switchTab('settings')"
+        class="py-2.5 px-1 flex flex-col items-center justify-center gap-0.5 text-xs font-medium text-gray-600 border-t-2 border-transparent hover:text-farm-dark"
+      >
+        <span class="text-base">💡</span>
+        <span>मार्गदर्शन व सेटिंग्ज</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    /**
+     * Application State & Storage Keys
+     * Mirrors the structure of "शेतकरी पीक हिशोब आणि नफा-तोटा प्रणाली (मास्टर शीट)"
+     */
+    const STORAGE_KEY = 'shetkari_hishob_prototype_v1';
+
+    const DEFAULT_STATE = {
+      activeTab: 'summary',
+      selectedCropFilter: 'ALL',
+      master: {
+        crops: ['कांदा (बॅच १)', 'सोयाबीन (बॅच १)', 'तूर (बॅच १)'],
+        expenseCategories: [
+          'बियाणे/खते/फवारणी',
+          'मजुरी/हमाली',
+          'वाहतूक/भाडे',
+          'पॅकिंग/गोण्या',
+          'इतर'
+        ],
+        salesChannels: [
+          'बाजार/मंडी',
+          'थेट/सोसायटी',
+          'प्री-ऑर्डर/मेस',
+          'इतर'
+        ]
+      },
+      expenses: [
+        {
+          id: 'exp-1',
+          date: '2026-12-01',
+          crop: 'कांदा (बॅच १)',
+          category: 'बियाणे/खते/फवारणी',
+          amount: 6210,
+          note: '१२ क्विंटलसाठी सरासरी शेती उत्पादन खर्च'
+        },
+        {
+          id: 'exp-2',
+          date: '2026-12-04',
+          crop: 'कांदा (बॅच १)',
+          category: 'वाहतूक/भाडे',
+          amount: 10000,
+          note: 'जालना ते वाकड छोटा टेम्पो भाडे (१२ क्विंटल)'
+        }
+      ],
+      sales: [
+        {
+          id: 'sale-1',
+          date: '2026-12-05',
+          crop: 'कांदा (बॅच १)',
+          qtyQtl: 4,
+          rateQtl: 4000,
+          channel: 'प्री-ऑर्डर/मेस',
+          note: '४ क्विंटल पक्की ऑर्डर (@ ₹४०/किलो)'
+        },
+        {
+          id: 'sale-2',
+          date: '2026-12-07',
+          crop: 'कांदा (बॅच १)',
+          qtyQtl: 8,
+          rateQtl: 5000,
+          channel: 'थेट/सोसायटी',
+          note: '८ क्विंटल सोसायटी / थेट विक्री (@ ₹५०/किलो)'
+        }
+      ]
+    };
+
+    let appState = loadState();
+    let toastTimer = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          activeTab: parsed.activeTab || 'summary',
+          selectedCropFilter: parsed.selectedCropFilter || 'ALL',
+          master: {
+            crops: Array.isArray(parsed.master?.crops) && parsed.master.crops.length
+              ? parsed.master.crops
+              : [...DEFAULT_STATE.master.crops],
+            expenseCategories: Array.isArray(parsed.master?.expenseCategories) && parsed.master.expenseCategories.length
+              ? parsed.master.expenseCategories
+              : [...DEFAULT_STATE.master.expenseCategories],
+            salesChannels: Array.isArray(parsed.master?.salesChannels) && parsed.master.salesChannels.length
+              ? parsed.master.salesChannels
+              : [...DEFAULT_STATE.master.salesChannels]
+          },
+          expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [...DEFAULT_STATE.expenses],
+          sales: Array.isArray(parsed.sales) ? parsed.sales : [...DEFAULT_STATE.sales]
+        };
+      } catch (err) {
+        console.error('State load error:', err);
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        console.error('State save error:', err);
+        showToast('डेटा जतन करताना अडचण आली.', 'error');
+      }
+    }
+
+    /**
+     * Formatting Helpers (Indian Rupee & Marathi numbers)
+     */
+    function formatINR(num, decimals = 0) {
+      const value = Number(num) || 0;
+      const absVal = Math.abs(value);
+      const formatted = absVal.toLocaleString('en-IN', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+      return (value < 0 ? '-₹' : '₹') + formatted;
+    }
+
+    function formatQty(num, decimals = 2) {
+      const value = Number(num) || 0;
+      return value.toLocaleString('en-IN', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function escapeHTML(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(message, type = 'success') {
+      const banner = document.getElementById('toastBanner');
+      const inner = document.getElementById('toastInner');
+      const text = document.getElementById('toastText');
+      text.textContent = message;
+
+      inner.className =
+        'rounded-2xl px-4 py-3 shadow-lg border text-sm font-medium flex items-center justify-between gap-3 ' +
+        (type === 'error'
+          ? 'bg-red-50 text-red-900 border-red-200'
+          : 'bg-emerald-50 text-farm-dark border-emerald-200');
+
+      banner.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(hideToast, 3200);
+    }
+
+    function hideToast() {
+      document.getElementById('toastBanner').classList.add('hidden');
+    }
+
+    /**
+     * Navigation
+     */
+    function switchTab(tabName) {
+      const validTabs = ['summary', 'expense', 'sales', 'settings'];
+      if (!validTabs.includes(tabName)) return;
+
+      appState.activeTab = tabName;
+      saveState();
+
+      validTabs.forEach((t) => {
+        const section = document.getElementById('tab-' + t);
+        const navBtn = document.getElementById('nav-' + t);
+        if (section) {
+          section.classList.toggle('hidden', t !== tabName);
+        }
+        if (navBtn) {
+          if (t === tabName) {
+            navBtn.className =
+              'py-2.5 px-1 flex flex-col items-center justify-center gap-0.5 text-xs font-semibold text-farm-primary border-t-2 border-farm-primary bg-emerald-50/40';
+          } else {
+            navBtn.className =
+              'py-2.5 px-1 flex flex-col items-center justify-center gap-0.5 text-xs font-medium text-gray-600 border-t-2 border-transparent hover:text-farm-dark';
+          }
+        }
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /**
+     * Populate Select Dropdowns from Master Lists
+     */
+    function refreshDropdowns() {
+      const cropFilter = document.getElementById('summaryCropFilter');
+      const expCrop = document.getElementById('expCrop');
+      const saleCrop = document.getElementById('saleCrop');
+      const expCat = document.getElementById('expCategory');
+      const saleChannel = document.getElementById('saleChannel');
+
+      // Collect all crops present in master + records so no historical crop is hidden
+      const allCrops = Array.from(
+        new Set([
+          ...appState.master.crops,
+          ...appState.expenses.map((e) => e.crop),
+          ...appState.sales.map((s) => s.crop)
+        ].filter(Boolean))
+      );
+
+      if (!allCrops.includes(appState.selectedCropFilter) && appState.selectedCropFilter !== 'ALL') {
+        appState.selectedCropFilter = 'ALL';
+      }
+
+      cropFilter.innerHTML =
+        `<option value="ALL">सर्व पिके / बॅचेस</option>` +
+        allCrops.map((c) => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('');
+      cropFilter.value = appState.selectedCropFilter;
+
+      const prevExpCrop = expCrop.value;
+      expCrop.innerHTML = allCrops.map((c) => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('');
+      if (allCrops.includes(prevExpCrop)) expCrop.value = prevExpCrop;
+
+      const prevSaleCrop = saleCrop.value;
+      saleCrop.innerHTML = allCrops.map((c) => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('');
+      if (allCrops.includes(prevSaleCrop)) saleCrop.value = prevSaleCrop;
+
+      const prevExpCat = expCat.value;
+      expCat.innerHTML = appState.master.expenseCategories
+        .map((cat) => `<option value="${escapeHTML(cat)}">${escapeHTML(cat)}</option>`)
+        .join('');
+      if (appState.master.expenseCategories.includes(prevExpCat)) expCat.value = prevExpCat;
+
+      const prevChannel = saleChannel.value;
+      saleChannel.innerHTML = appState.master.salesChannels
+        .map((ch) => `<option value="${escapeHTML(ch)}">${escapeHTML(ch)}</option>`)
+        .join('');
+      if (appState.master.salesChannels.includes(prevChannel)) saleChannel.value = prevChannel;
+    }
+
+    /**
+     * Core Calculation Engine for Crops
+     */
+    function computeCropMetrics(cropName) {
+      const cropExpenses = appState.expenses.filter((e) => cropName === 'ALL' || e.crop === cropName);
+      const cropSales = appState.sales.filter((s) => cropName === 'ALL' || s.crop === cropName);
+
+      const totalExpense = cropExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+      const totalQtyQtl = cropSales.reduce((sum, s) => sum + (Number(s.qtyQtl) || 0), 0);
+      const totalQtyKg = totalQtyQtl * 100;
+      const totalSales = cropSales.reduce(
+        (sum, s) => sum + (Number(s.qtyQtl) || 0) * (Number(s.rateQtl) || 0),
+        0
+      );
+
+      const netProfit = totalSales - totalExpense;
+      const marginPct = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
+      const avgRateQtl = totalQtyQtl > 0 ? totalSales / totalQtyQtl : 0;
+      const avgRateKg = avgRateQtl / 100;
+
+      // Break-even rate based on sold quantity if available; fallback to simulator quantity if no sales yet
+      const breakEvenQtl = totalQtyQtl > 0 ? totalExpense / totalQtyQtl : 0;
+      const breakEvenKg = breakEvenQtl / 100;
+      const netPerKg = totalQtyKg > 0 ? netProfit / totalQtyKg : 0;
+
+      return {
+        totalExpense,
+        totalQtyQtl,
+        totalQtyKg,
+        totalSales,
+        netProfit,
+        marginPct,
+        avgRateQtl,
+        avgRateKg,
+        breakEvenQtl,
+        breakEvenKg,
+        netPerKg
+      };
+    }
+
+    /**
+     * Render Summary Dashboard & Crop Table
+     */
+    function renderSummary() {
+      const filterSelect = document.getElementById('summaryCropFilter');
+      appState.selectedCropFilter = filterSelect.value || 'ALL';
+      saveState();
+
+      const m = computeCropMetrics(appState.selectedCropFilter);
+
+      document.getElementById('kpiSales').textContent = formatINR(m.totalSales, 0);
+      document.getElementById('kpiSalesQty').textContent = `विक्री: ${formatQty(m.totalQtyQtl, 2)} क्विंटल (${formatQty(m.totalQtyKg, 0)} किलो)`;
+
+      document.getElementById('kpiExpense').textContent = formatINR(m.totalExpense, 0);
+      document.getElementById('kpiBreakEvenKg').textContent =
+        m.totalQtyKg > 0
+          ? `ब्रेक-ईव्हन: ${formatINR(m.breakEvenKg, 2)}/किलो`
+          : 'ब्रेक-ईव्हन: विक्री नोंदल्यावर दिसेल';
+
+      const netEl = document.getElementById('kpiNet');
+      netEl.textContent = formatINR(m.netProfit, 0);
+      netEl.className =
+        'text-lg sm:text-2xl font-bold mt-1 tabular-nums ' +
+        (m.netProfit >= 0 ? 'text-emerald-700' : 'text-red-600');
+
+      document.getElementById('kpiNetPerKg').textContent =
+        m.totalQtyKg > 0
+          ? `प्रति किलो: ${formatINR(m.netPerKg, 2)}`
+          : 'प्रति किलो: —';
+
+      document.getElementById('kpiMargin').textContent = `${m.marginPct.toFixed(1)}%`;
+      document.getElementById('kpiAvgRate').textContent =
+        m.totalQtyQtl > 0
+          ? `सरासरी दर: ${formatINR(m.avgRateQtl, 0)}/क्विं.`
+          : 'सरासरी दर: —';
+
+      // Build Crop-wise table rows
+      const cropsInTable = Array.from(
+        new Set([
+          ...appState.master.crops,
+          ...appState.expenses.map((e) => e.crop),
+          ...appState.sales.map((s) => s.crop)
+        ].filter(Boolean))
+      ).filter((c) => appState.selectedCropFilter === 'ALL' || c === appState.selectedCropFilter);
+
+      const tbody = document.getElementById('cropSummaryBody');
+      if (cropsInTable.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-6 px-4 text-center text-gray-500 text-sm">
+              अजून कोणताही हिशोब उपलब्ध नाही. 'खर्च नोंद' किंवा 'विक्री नोंद' टॅबमध्ये नोंदी करा.
+            </td>
+          </tr>`;
+        return;
+      }
+
+      tbody.innerHTML = cropsInTable
+        .map((crop) => {
+          const cm = computeCropMetrics(crop);
+          const profitColor = cm.netProfit >= 0 ? 'text-emerald-700 font-bold' : 'text-red-600 font-bold';
+          const rateText =
+            cm.totalQtyQtl > 0
+              ? `${formatINR(cm.avgRateQtl, 0)}/क्विं.<br><span class="text-xs text-gray-500">(${formatINR(cm.avgRateKg, 2)}/किलो)</span>`
+              : '<span class="text-gray-400">—</span>';
+          const beText =
+            cm.totalQtyQtl > 0
+              ? `${formatINR(cm.breakEvenQtl, 0)}/क्विं.<br><span class="text-xs text-gray-500">(${formatINR(cm.breakEvenKg, 2)}/किलो)</span>`
+              : '<span class="text-gray-400">—</span>';
+
+          return `
+            <tr class="hover:bg-farm-cream/60 transition">
+              <td class="py-3 px-3 font-semibold text-gray-900 whitespace-nowrap">${escapeHTML(crop)}</td>
+              <td class="py-3 px-3 text-right tabular-nums whitespace-nowrap">${formatQty(cm.totalQtyQtl, 2)}</td>
+              <td class="py-3 px-3 text-right tabular-nums text-amber-900 whitespace-nowrap">${formatINR(cm.totalExpense, 0)}</td>
+              <td class="py-3 px-3 text-right tabular-nums text-farm-primary font-semibold whitespace-nowrap">${formatINR(cm.totalSales, 0)}</td>
+              <td class="py-3 px-3 text-right tabular-nums whitespace-nowrap ${profitColor}">${formatINR(cm.netProfit, 0)}</td>
+              <td class="py-3 px-3 text-right tabular-nums whitespace-nowrap">${rateText}</td>
+              <td class="py-3 px-3 text-right tabular-nums whitespace-nowrap">${beText}</td>
+            </tr>`;
+        })
+        .join('');
+    }
+
+    /**
+     * Break-even & Target Rate Simulator ("दर व नफा अंदाज")
+     */
+    function useCurrentFilteredExpense() {
+      const m = computeCropMetrics(appState.selectedCropFilter);
+      document.getElementById('simExtraCost').value = Math.round(m.totalExpense);
+      if (m.totalQtyQtl > 0) {
+        document.getElementById('simQtyQtl').value = Number(m.totalQtyQtl.toFixed(2));
+      }
+      renderSimulator();
+      showToast('सध्याच्या पिकाचा खर्च अंदाज कॅल्क्युलेटरमध्ये भरला आहे.');
+    }
+
+    function renderSimulator() {
+      const qtyQtl = Math.max(0, Number(document.getElementById('simQtyQtl').value) || 0);
+      const cost = Math.max(0, Number(document.getElementById('simExtraCost').value) || 0);
+      const rateKg = Math.max(0, Number(document.getElementById('simTargetRateKg').value) || 0);
+
+      const qtyKg = qtyQtl * 100;
+      const rateQtl = rateKg * 100;
+      const estRevenue = qtyKg * rateKg;
+      const estProfit = estRevenue - cost;
+      const breakEvenKg = qtyKg > 0 ? cost / qtyKg : 0;
+
+      document.getElementById('simQtyKgHint').textContent = `${formatQty(qtyKg, 0)} किलो`;
+      document.getElementById('simRateQtlHint').textContent = `${formatINR(rateQtl, 0)} / क्विंटल`;
+      document.getElementById('simBadge').textContent = `ब्रेक-ईव्हन: ${formatINR(breakEvenKg, 2)} / किलो`;
+
+      document.getElementById('simEstRevenue').textContent = formatINR(estRevenue, 0);
+      document.getElementById('simEstCost').textContent = formatINR(cost, 0);
+
+      const profitEl = document.getElementById('simEstProfit');
+      profitEl.textContent = formatINR(estProfit, 0);
+      profitEl.className =
+        'text-base sm:text-lg font-bold tabular-nums ' +
+        (estProfit >= 0 ? 'text-emerald-700' : 'text-red-600');
+
+      document.getElementById('simBreakEvenOut').textContent = `${formatINR(breakEvenKg, 2)}/किलो`;
+    }
+
+    /**
+     * Expense Log Handlers
+     */
+    function handleAddExpense(event) {
+      event.preventDefault();
+      try {
+        const date = document.getElementById('expDate').value;
+        const crop = document.getElementById('expCrop').value;
+        const category = document.getElementById('expCategory').value;
+        const amount = Number(document.getElementById('expAmount').value);
+        const note = document.getElementById('expNote').value.trim();
+
+        if (!date || !crop || !category || isNaN(amount) || amount < 0) {
+          showToast('कृपया सर्व आवश्यक खर्च तपशील योग्य प्रकारे भरा.', 'error');
+          return;
+        }
+
+        appState.expenses.unshift({
+          id: 'exp-' + Date.now(),
+          date,
+          crop,
+          category,
+          amount,
+          note
+        });
+
+        saveState();
+        document.getElementById('expAmount').value = '';
+        document.getElementById('expNote').value = '';
+        renderAll();
+        showToast('खर्च नोंद यशस्वीरित्या जतन झाली.');
+      } catch (err) {
+        console.error('Add expense error:', err);
+        showToast('खर्च नोंदवताना त्रुटी आली.', 'error');
+      }
+    }
+
+    function deleteExpense(id) {
+      appState.expenses = appState.expenses.filter((e) => e.id !== id);
+      saveState();
+      renderAll();
+      showToast('खर्च नोंद काढून टाकली.');
+    }
+
+    function renderExpenses() {
+      const container = document.getElementById('expenseList');
+      const badge = document.getElementById('expenseCountBadge');
+      badge.textContent = `${appState.expenses.length} नोंदी`;
+
+      if (appState.expenses.length === 0) {
+        container.innerHTML = `<p class="text-sm text-gray-500 py-4 text-center">अजून कोणताही खर्च नोंदवलेला नाही.</p>`;
+        return;
+      }
+
+      container.innerHTML = appState.expenses
+        .map(
+          (item) => `
+          <div class="rounded-xl border border-gray-200 bg-farm-cream/60 p-3 flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">${escapeHTML(item.category)}</span>
+                <span class="text-xs font-semibold text-gray-800">${escapeHTML(item.crop)}</span>
+                <span class="text-xs text-gray-500">${escapeHTML(item.date)}</span>
+              </div>
+              ${item.note ? `<p class="text-xs text-gray-700 mt-1.5 break-words">${escapeHTML(item.note)}</p>` : ''}
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0">
+              <span class="text-sm sm:text-base font-bold text-amber-900 tabular-nums">${formatINR(item.amount, 0)}</span>
+              <button
+                type="button"
+                onclick="deleteExpense('${escapeHTML(item.id)}')"
+                class="p-1.5 rounded-lg text-red-600 hover:bg-red-100 transition text-xs font-semibold"
+                title="नोंद हटवा"
+                aria-label="खर्च नोंद हटवा"
+              >
+                🗑️
+              </button>
+            </div>
+          </div>`
+        )
+        .join('');
+    }
+
+    /**
+     * Sales Log Handlers & Auto-Calculations
+     */
+    function updateSaleAutoFields() {
+      const qtyQtl = Math.max(0, Number(document.getElementById('saleQtyQtl').value) || 0);
+      const rateQtl = Math.max(0, Number(document.getElementById('saleRateQtl').value) || 0);
+
+      const qtyKg = qtyQtl * 100;
+      const rateKg = rateQtl / 100;
+      const totalAmount = qtyQtl * rateQtl;
+
+      document.getElementById('saleAutoKg').textContent = `वजन (किलो): ${formatQty(qtyKg, 0)} किलो`;
+      document.getElementById('saleAutoRateKg').textContent = `दर (₹ / किलो): ${formatINR(rateKg, 2)}`;
+      document.getElementById('saleAutoTotal').textContent = formatINR(totalAmount, 0);
+    }
+
+    function handleAddSale(event) {
+      event.preventDefault();
+      try {
+        const date = document.getElementById('saleDate').value;
+        const crop = document.getElementById('saleCrop').value;
+        const qtyQtl = Number(document.getElementById('saleQtyQtl').value);
+        const rateQtl = Number(document.getElementById('saleRateQtl').value);
+        const channel = document.getElementById('saleChannel').value;
+        const note = document.getElementById('saleNote').value.trim();
+
+        if (!date || !crop || !channel || isNaN(qtyQtl) || qtyQtl <= 0 || isNaN(rateQtl) || rateQtl < 0) {
+          showToast('कृपया वजन, दर आणि इतर आवश्यक विक्री माहिती योग्य प्रकारे भरा.', 'error');
+          return;
+        }
+
+        appState.sales.unshift({
+          id: 'sale-' + Date.now(),
+          date,
+          crop,
+          qtyQtl,
+          rateQtl,
+          channel,
+          note
+        });
+
+        saveState();
+        document.getElementById('saleQtyQtl').value = '';
+        document.getElementById('saleRateQtl').value = '';
+        document.getElementById('saleNote').value = '';
+        updateSaleAutoFields();
+        renderAll();
+        showToast('विक्री नोंद यशस्वीरित्या जतन झाली.');
+      } catch (err) {
+        console.error('Add sale error:', err);
+        showToast('विक्री नोंदवताना त्रुटी आली.', 'error');
+      }
+    }
+
+    function deleteSale(id) {
+      appState.sales = appState.sales.filter((s) => s.id !== id);
+      saveState();
+      renderAll();
+      showToast('विक्री नोंद काढून टाकली.');
+    }
+
+    function renderSales() {
+      const container = document.getElementById('saleList');
+      const badge = document.getElementById('saleCountBadge');
+      badge.textContent = `${appState.sales.length} नोंदी`;
+
+      if (appState.sales.length === 0) {
+        container.innerHTML = `<p class="text-sm text-gray-500 py-4 text-center">अजून कोणतीही विक्री नोंदवलेली नाही.</p>`;
+        return;
+      }
+
+      container.innerHTML = appState.sales
+        .map((item) => {
+          const qtyQtl = Number(item.qtyQtl) || 0;
+          const qtyKg = qtyQtl * 100;
+          const rateQtl = Number(item.rateQtl) || 0;
+          const rateKg = rateQtl / 100;
+          const total = qtyQtl * rateQtl;
+
+          return `
+            <div class="rounded-xl border border-gray-200 bg-emerald-50/40 p-3 flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-farm-dark">${escapeHTML(item.channel)}</span>
+                  <span class="text-xs font-semibold text-gray-800">${escapeHTML(item.crop)}</span>
+                  <span class="text-xs text-gray-500">${escapeHTML(item.date)}</span>
+                </div>
+                <p class="text-xs text-gray-800 font-medium mt-1.5 tabular-nums">
+                  वजन: ${formatQty(qtyQtl, 2)} क्विंटल (${formatQty(qtyKg, 0)} किलो) • दर: ${formatINR(rateQtl, 0)}/क्विं. (${formatINR(rateKg, 2)}/किलो)
+                </p>
+                ${item.note ? `<p class="text-xs text-gray-600 mt-1 break-words">${escapeHTML(item.note)}</p>` : ''}
+              </div>
+              <div class="flex items-center gap-2.5 shrink-0">
+                <span class="text-sm sm:text-base font-bold text-farm-dark tabular-nums">${formatINR(total, 0)}</span>
+                <button
+                  type="button"
+                  onclick="deleteSale('${escapeHTML(item.id)}')"
+                  class="p-1.5 rounded-lg text-red-600 hover:bg-red-100 transition text-xs font-semibold"
+                  title="नोंद हटवा"
+                  aria-label="विक्री नोंद हटवा"
+                >
+                  🗑️
+                </button>
+              </div>
+            </div>`;
+        })
+        .join('');
+    }
+
+    /**
+     * Master Lists Management (Settings)
+     */
+    function addMasterItem(listKey, inputId) {
+      const input = document.getElementById(inputId);
+      const val = input.value.trim();
+      if (!val) {
+        showToast('कृपया नाव टाका.', 'error');
+        return;
+      }
+      if (!appState.master[listKey].includes(val)) {
+        appState.master[listKey].push(val);
+        saveState();
+        input.value = '';
+        renderAll();
+        showToast(`"${val}" यादीत जोडले आहे.`);
+      } else {
+        showToast('हे नाव आधीच यादीत आहे.', 'error');
+      }
+    }
+
+    function promptAddCrop(targetSelectId) {
+      const name = prompt('नवीन पीक किंवा बॅचचे नाव लिहा (उदा. कांदा (बॅच २)):');
+      if (!name || !name.trim()) return;
+      const clean = name.trim();
+      if (!appState.master.crops.includes(clean)) {
+        appState.master.crops.push(clean);
+        saveState();
+      }
+      renderAll();
+      const sel = document.getElementById(targetSelectId);
+      if (sel) sel.value = clean;
+      showToast(`"${clean}" पीक/बॅच जोडले.`);
+    }
+
+    function removeMasterItem(listKey, item) {
+      if (appState.master[listKey].length <= 1) {
+        showToast('किमान एक पर्याय शिल्लक राहणे आवश्यक आहे.', 'error');
+        return;
+      }
+      appState.master[listKey] = appState.master[listKey].filter((x) => x !== item);
+      saveState();
+      renderAll();
+      showToast(`"${item}" काढून टाकले.`);
+    }
+
+    function renderMasterChips() {
+      const renderGroup = (containerId, listKey) => {
+        const el = document.getElementById(containerId);
+        el.innerHTML = appState.master[listKey]
+          .map(
+            (item) => `
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-farm-sand border border-amber-900/15 text-xs font-semibold text-gray-800">
+              <span>${escapeHTML(item)}</span>
+              <button
+                type="button"
+                onclick="removeMasterItem('${listKey}', '${escapeHTML(item.replace(/'/g, "\\'"))}')"
+                class="text-gray-500 hover:text-red-600 font-bold leading-none"
+                title="काढून टाका"
+              >×</button>
+            </span>`
+          )
+          .join('');
+      };
+
+      renderGroup('masterCropsChips', 'crops');
+      renderGroup('masterExpenseCatsChips', 'expenseCategories');
+      renderGroup('masterSalesChannelsChips', 'salesChannels');
+    }
+
+    /**
+     * CSV Export & Sample Data Reset
+     */
+    function exportCSV() {
+      try {
+        const rows = [
+          ['प्रकार', 'तारीख', 'पीक/बॅच', 'वर्ग/माध्यम', 'वजन (क्विंटल)', 'वजन (किलो)', 'दर (₹/क्विंटल)', 'दर (₹/किलो)', 'एकूण रक्कम (₹)', 'टीप']
+        ];
+
+        appState.expenses.forEach((e) => {
+          rows.push([
+            'खर्च',
+            e.date,
+            e.crop,
+            e.category,
+            '',
+            '',
+            '',
+            '',
+            Number(e.amount) || 0,
+            e.note || ''
+          ]);
+        });
+
+        appState.sales.forEach((s) => {
+          const qtyQtl = Number(s.qtyQtl) || 0;
+          const rateQtl = Number(s.rateQtl) || 0;
+          rows.push([
+            'विक्री',
+            s.date,
+            s.crop,
+            s.channel,
+            qtyQtl,
+            qtyQtl * 100,
+            rateQtl,
+            rateQtl / 100,
+            qtyQtl * rateQtl,
+            s.note || ''
+          ]);
+        });
+
+        const csvContent =
+          '\uFEFF' +
+          rows
+            .map((r) =>
+              r
+                .map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`)
+                .join(',')
+            )
+            .join('\n');
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'shetkari-hishob-nond.csv';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast('CSV फाईल डाउनलोड झाली.');
+      } catch (err) {
+        console.error('CSV export error:', err);
+        showToast('CSV निर्यात करताना अडचण आली.', 'error');
+      }
+    }
+
+    function resetSampleData() {
+      appState = structuredClone(DEFAULT_STATE);
+      saveState();
+      renderAll();
+      showToast('नमुना डेटा (कांदा बॅच १) पुन्हा लोड केला आहे.');
+    }
+
+    /**
+     * Master Render Orchestrator
+     */
+    function renderAll() {
+      refreshDropdowns();
+      renderSummary();
+      renderSimulator();
+      renderExpenses();
+      renderSales();
+      renderMasterChips();
+    }
+
+    // Initialize defaults on load
+    window.addEventListener('DOMContentLoaded', () => {
+      const todayISO = new Date().toISOString().split('T')[0];
+      document.getElementById('expDate').value = todayISO;
+      document.getElementById('saleDate').value = todayISO;
+
+      renderAll();
+      updateSaleAutoFields();
+      switchTab(appState.activeTab || 'summary');
+    });
+  </script>
+</body>
+</html>
