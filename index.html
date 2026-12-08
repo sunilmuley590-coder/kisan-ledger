@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>शेतकरी पीक हिशोब व नफा-तोटा प्रणाली (Multi-User)</title>
+  <title>शेतकरी पीक हिशोब — लॉगिन व मल्टी-यूजर प्रणाली</title>
   <style>
     :root {
       --bg: #f4f7f2;
@@ -30,6 +30,7 @@
       background: var(--card); border: 1px solid var(--border); border-radius: 10px;
       padding: 14px; margin-bottom: 14px;
     }
+    .login-wrap { max-width: 420px; margin: 36px auto; }
     .user-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
     .user-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     select, input, textarea, button {
@@ -46,8 +47,6 @@
     .kpi .label { font-size: 12px; color: var(--muted); }
     .kpi .val { font-size: 20px; font-weight: 700; margin-top: 4px; }
     .kpi .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
-    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
-    .actions button { padding: 11px 16px; font-size: 15px; }
     .forms-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
     .field { margin-bottom: 10px; }
     .field label { display: block; font-size: 13px; margin-bottom: 4px; font-weight: 600; }
@@ -57,42 +56,72 @@
     th { background: #f2f6f2; }
     .table-wrap { overflow-x: auto; }
     .status { font-size: 13px; padding: 8px 10px; border-radius: 7px; background: #eef5ef; color: var(--ink); margin-top: 8px; }
-    .badge-ok { color: var(--ok); font-weight: 700; }
-    .badge-warn { color: var(--warn); font-weight: 700; }
+    .badge-ok { color: #b9f6ca; font-weight: 700; }
+    .badge-warn { color: #ffe082; font-weight: 700; }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 8px; }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
   <header>
     <div>
       <h1>शेतकरी पीक हिशोब आणि नफा-तोटा प्रणाली</h1>
-      <small>मल्टी-यूजर चाचणी व Google Sheet ऑटो-सिंक</small>
+      <small>लॉगिन व Google Sheet मल्टी-यूजर सिंक</small>
     </div>
-    <div id="syncBadge" style="font-size:13px;">सिंक स्थिती तपासत आहे...</div>
+    <div id="syncBadge" style="font-size:13px;"><span class="badge-ok">● सज्ज</span></div>
   </header>
 
-  <div class="container">
-    <!-- वापरकर्ता निवड व चाचणी बार -->
+  <!-- लॉगिन पेज -->
+  <div id="loginScreen" class="container login-wrap">
+    <div class="panel">
+      <h2 style="margin-top:0; color:var(--primary);">शेतकरी लॉगिन</h2>
+      <p style="font-size:13px; color:var(--muted); margin-top:0;">तुमचा वापरकर्ता आयडी आणि पिन टाकून हिशोब उघडा.</p>
+
+      <form onsubmit="handleLogin(event)">
+        <div class="field">
+          <label for="loginUserId">वापरकर्ता आयडी (User ID)</label>
+          <input type="text" id="loginUserId" list="knownUsersList" required placeholder="उदा. user_1 किंवा user_2" />
+          <datalist id="knownUsersList">
+            <option value="user_1"></option>
+            <option value="user_2"></option>
+          </datalist>
+        </div>
+        <div class="field">
+          <label for="loginPin">पिन / पासकोड</label>
+          <input type="password" id="loginPin" required placeholder="उदा. 1111" />
+        </div>
+        <button type="submit" class="btn-primary" style="width:100%; padding:10px;">लॉगिन करा</button>
+      </form>
+
+      <div id="loginMsg" class="status hidden" style="background:#fff4e5;"></div>
+
+      <div class="hint">
+        <strong>चाचणी खाती:</strong><br/>
+        • <code>user_1</code> — पिन: <code>1111</code><br/>
+        • <code>user_2</code> — पिन: <code>2222</code><br/>
+        नवीन युजर आयडी व पिन टाकून लॉगिन केल्यास त्या आयडीसाठी नवीन खाते तयार होईल.
+      </div>
+    </div>
+  </div>
+
+  <!-- मुख्य अ‍ॅप स्क्रीन -->
+  <div id="appScreen" class="container hidden">
     <div class="panel user-bar">
       <div class="user-controls">
-        <label for="activeUserSelect"><strong>सक्रिय वापरकर्ता:</strong></label>
-        <select id="activeUserSelect" onchange="switchUser(this.value)">
-          <option value="user_1">user_1 (शेतकरी १ - जालना)</option>
-          <option value="user_2">user_2 (शेतकरी २ - वाकड, पुणे)</option>
-        </select>
-        <input id="customUserInput" type="text" placeholder="नवीन user_id उदा. user_3" style="width:160px;" />
-        <button class="btn-outline" onclick="addCustomUser()">युजर जोडा</button>
+        <span><strong>लॉगिन केलेले खाते:</strong> <span id="activeUserDisplay" style="color:var(--primary); font-weight:700;"></span></span>
       </div>
       <div class="user-controls">
-        <button class="btn-outline" onclick="retryPendingSync()">प्रलंबित सिंक पाठवा (<span id="pendingCount">0</span>)</button>
+        <button class="btn-outline" onclick="pullFromSheet(true)">शीटवरून डेटा आणा</button>
+        <button class="btn-outline" onclick="retryPendingSync()">प्रलंबित सिंक (<span id="pendingCount">0</span>)</button>
+        <button class="btn-outline" onclick="logoutUser()">लॉगआउट</button>
       </div>
     </div>
 
-    <!-- पीक / बॅच फिल्टर -->
     <div class="panel">
       <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between;">
         <div>
           <strong>पीक / बॅच निवडा</strong>
-          <div style="font-size:12px; color:var(--muted);">निवडलेल्या वापरकर्त्याचा व पिकाचा हिशोब पहा</div>
+          <div style="font-size:12px; color:var(--muted);">निवडलेल्या वापरकर्त्याचा व पिकाचा हिशोब</div>
         </div>
         <select id="cropFilter" onchange="renderAll()">
           <option value="ALL">सर्व पिके / बॅचेस</option>
@@ -129,7 +158,6 @@
       </div>
     </div>
 
-    <!-- खर्च व विक्री नोंदीचे फॉर्म -->
     <div class="forms-grid">
       <div class="panel">
         <h3 style="margin-top:0; color:var(--accent);">+ खर्च नोंदवा</h3>
@@ -211,18 +239,17 @@
           </div>
           <div class="field">
             <label>तपशील / शेरा</label>
-            <input type="text" id="saleNotes" placeholder="उदा. मार्केट खर्च वजा ₹28,593 हातात" />
+            <input type="text" id="saleNotes" placeholder="उदा. मार्केट खर्च वजा रक्कम" />
           </div>
           <button type="submit" class="btn-primary" style="width:100%;">विक्री सेव्ह व सिंक करा</button>
         </form>
       </div>
     </div>
 
-    <div id="statusMsg" class="status">तयार आहे. वापरकर्ता निवडून नोंद करा.</div>
+    <div id="statusMsg" class="status">तयार आहे.</div>
 
-    <!-- अलीकडील नोंदी -->
     <div class="panel">
-      <h3 style="margin-top:0;">सक्रिय वापरकर्त्याच्या विक्री नोंदी (<span id="currentUserLabelSales">user_1</span>)</h3>
+      <h3 style="margin-top:0;">विक्री नोंदी (<span id="currentUserLabelSales"></span>)</h3>
       <div class="table-wrap">
         <table>
           <thead>
@@ -236,7 +263,7 @@
     </div>
 
     <div class="panel">
-      <h3 style="margin-top:0;">सक्रिय वापरकर्त्याच्या खर्च नोंदी (<span id="currentUserLabelExp">user_1</span>)</h3>
+      <h3 style="margin-top:0;">खर्च नोंदी (<span id="currentUserLabelExp"></span>)</h3>
       <div class="table-wrap">
         <table>
           <thead>
@@ -251,25 +278,31 @@
   </div>
 
   <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxSyPNXwJgkn6vDQhLFQMfvp5vh7mkLw5OlvbLCD-uPWJxhl9ZhsUgvLutwccvtNis/exec";
-    const USERS_KEY = "kisan_ledger_users_v1";
-    const ACTIVE_USER_KEY = "kisan_ledger_active_user_v1";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwvvv1W2urLCDz-snY17-Ghcj-rxg_Yl9dHTg98lVcigHVQp1Z4jIsYnkFeOBaz31Vt/exec";
+    const SESSION_KEY = "kisan_logged_in_user_v1";
+    const CREDS_KEY = "kisan_user_pins_v1";
     const PENDING_KEY = "kisan_ledger_pending_sync_v1";
+
+    const DEFAULT_PINS = {
+      "user_1": "1111",
+      "user_2": "2222"
+    };
 
     function todayISO() {
       return new Date().toISOString().slice(0, 10);
     }
 
-    function getUsers() {
-      const saved = JSON.parse(localStorage.getItem(USERS_KEY) || "null");
-      if (saved && Array.isArray(saved) && saved.length) return saved;
-      const def = ["user_1", "user_2"];
-      localStorage.setItem(USERS_KEY, JSON.stringify(def));
-      return def;
+    function getPins() {
+      const saved = JSON.parse(localStorage.getItem(CREDS_KEY) || "null");
+      if (!saved) {
+        localStorage.setItem(CREDS_KEY, JSON.stringify(DEFAULT_PINS));
+        return { ...DEFAULT_PINS };
+      }
+      return saved;
     }
 
-    function getActiveUser() {
-      return localStorage.getItem(ACTIVE_USER_KEY) || "user_1";
+    function getSessionUser() {
+      return localStorage.getItem(SESSION_KEY) || "";
     }
 
     function userDataKey(uid) {
@@ -293,37 +326,77 @@
 
     function setPending(list) {
       localStorage.setItem(PENDING_KEY, JSON.stringify(list));
-      document.getElementById("pendingCount").textContent = list.length;
+      const el = document.getElementById("pendingCount");
+      if (el) el.textContent = list.length;
     }
 
-    function renderUserSelect() {
-      const users = getUsers();
-      const active = getActiveUser();
-      const sel = document.getElementById("activeUserSelect");
-      sel.innerHTML = users.map(u => `<option value="${u}">${u}</option>`).join("");
-      sel.value = users.includes(active) ? active : users[0];
-      document.getElementById("currentUserLabelSales").textContent = sel.value;
-      document.getElementById("currentUserLabelExp").textContent = sel.value;
+    function showLoginError(msg) {
+      const box = document.getElementById("loginMsg");
+      box.textContent = msg;
+      box.classList.remove("hidden");
     }
 
-    function switchUser(uid) {
-      localStorage.setItem(ACTIVE_USER_KEY, uid);
-      renderUserSelect();
-      renderAll();
-      setStatus(`सक्रिय वापरकर्ता '${uid}' मध्ये बदलला आहे.`);
-    }
+    function handleLogin(e) {
+      e.preventDefault();
+      const uid = document.getElementById("loginUserId").value.trim();
+      const pin = document.getElementById("loginPin").value.trim();
+      if (!uid || !pin) return;
 
-    function addCustomUser() {
-      const input = document.getElementById("customUserInput");
-      const uid = input.value.trim();
-      if (!uid) return;
-      const users = getUsers();
-      if (!users.includes(uid)) {
-        users.push(uid);
-        localStorage.setItem(USERS_KEY, JSON.stringify(users));
+      const pins = getPins();
+      if (pins[uid]) {
+        if (pins[uid] !== pin) {
+          showLoginError(`'${uid}' साठी पिन चुकीचा आहे.`);
+          return;
+        }
+      } else {
+        pins[uid] = pin;
+        localStorage.setItem(CREDS_KEY, JSON.stringify(pins));
       }
-      input.value = "";
-      switchUser(uid);
+
+      localStorage.setItem(SESSION_KEY, uid);
+      document.getElementById("loginMsg").classList.add("hidden");
+      openAppForUser(uid);
+    }
+
+    function logoutUser() {
+      localStorage.removeItem(SESSION_KEY);
+      document.getElementById("appScreen").classList.add("hidden");
+      document.getElementById("loginScreen").classList.remove("hidden");
+      document.getElementById("loginPin").value = "";
+    }
+
+    async function openAppForUser(uid) {
+      document.getElementById("loginScreen").classList.add("hidden");
+      document.getElementById("appScreen").classList.remove("hidden");
+      document.getElementById("activeUserDisplay").textContent = uid;
+      document.getElementById("currentUserLabelSales").textContent = uid;
+      document.getElementById("currentUserLabelExp").textContent = uid;
+      renderAll();
+      await pullFromSheet(false);
+    }
+
+    async function pullFromSheet(showFeedback) {
+      const uid = getSessionUser();
+      if (!uid) return;
+      try {
+        const res = await fetch(`${SCRIPT_URL}?userId=${encodeURIComponent(uid)}`);
+        const json = await res.json();
+        if (json && json.status === "ok") {
+          const sheetSales = Array.isArray(json.sales) ? json.sales.reverse() : [];
+          const sheetExpenses = Array.isArray(json.expenses) ? json.expenses.reverse() : [];
+          saveUserData(uid, { sales: sheetSales, expenses: sheetExpenses });
+          renderAll();
+          document.getElementById("syncBadge").innerHTML = `<span class="badge-ok">● शीटशी सिंक झाले</span>`;
+          if (showFeedback) {
+            setStatus(`<strong>${uid}</strong> चा डेटा Google Sheet वरून अद्ययावत केला आहे.`);
+          }
+        }
+      } catch (err) {
+        document.getElementById("syncBadge").innerHTML = `<span class="badge-warn">● स्थानिक डेटा</span>`;
+        if (showFeedback) {
+          setStatus(`शीटवरून डेटा आणता आला नाही; सध्या स्थानिक डेटा दिसत आहे.`);
+        }
+      }
     }
 
     function setStatus(msg) {
@@ -344,8 +417,8 @@
       } catch (err) {
         pending.push(payload);
         setPending(pending);
-        document.getElementById("syncBadge").innerHTML = `<span class="badge-warn">● ऑफलाइन / प्रलंबित</span>`;
-        setStatus(`ऑफलाइन नोंद जतन झाली. इंटरनेट आल्यावर 'प्रलंबित सिंक पाठवा' दाबा.`);
+        document.getElementById("syncBadge").innerHTML = `<span class="badge-warn">● प्रलंबित</span>`;
+        setStatus(`ऑफलाइन नोंद जतन झाली. इंटरनेट आल्यावर 'प्रलंबित सिंक' दाबा.`);
       }
     }
 
@@ -374,7 +447,8 @@
 
     async function handleExpenseSubmit(e) {
       e.preventDefault();
-      const uid = getActiveUser();
+      const uid = getSessionUser();
+      if (!uid) return;
       const entry = {
         userId: uid,
         type: "expense",
@@ -395,7 +469,8 @@
 
     async function handleSaleSubmit(e) {
       e.preventDefault();
-      const uid = getActiveUser();
+      const uid = getSessionUser();
+      if (!uid) return;
       const qtyQuintal = Number(document.getElementById("saleQty").value) || 0;
       const rateQuintal = Number(document.getElementById("saleRate").value) || 0;
       const entry = {
@@ -423,7 +498,8 @@
     }
 
     function renderAll() {
-      const uid = getActiveUser();
+      const uid = getSessionUser();
+      if (!uid) return;
       const filterCrop = document.getElementById("cropFilter").value;
       const data = loadUserData(uid);
 
@@ -461,7 +537,7 @@
             <td>${s.notes || "-"}</td>
           </tr>
         `).join("")
-        : `<tr><td colspan="7" style="color:var(--muted);">या वापरकर्त्यासाठी अद्याप विक्री नोंद नाही.</td></tr>`;
+        : `<tr><td colspan="7" style="color:var(--muted);">अद्याप विक्री नोंद नाही.</td></tr>`;
 
       document.getElementById("expensesTbody").innerHTML = expenses.length
         ? expenses.map(x => `
@@ -473,15 +549,17 @@
             <td>${x.notes || "-"}</td>
           </tr>
         `).join("")
-        : `<tr><td colspan="5" style="color:var(--muted);">या वापरकर्त्यासाठी अद्याप खर्च नोंद नाही.</td></tr>`;
+        : `<tr><td colspan="5" style="color:var(--muted);">अद्याप खर्च नोंद नाही.</td></tr>`;
     }
 
     document.getElementById("expDate").value = todayISO();
     document.getElementById("saleDate").value = todayISO();
     setPending(getPending());
-    document.getElementById("syncBadge").innerHTML = `<span class="badge-ok">● Google Sheet जोडलेली आहे</span>`;
-    renderUserSelect();
-    renderAll();
+
+    const existingSession = getSessionUser();
+    if (existingSession) {
+      openAppForUser(existingSession);
+    }
   </script>
 </body>
 </html>
