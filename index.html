@@ -13,6 +13,7 @@
       --primary: #1f6f3f;
       --primary-dark: #16522e;
       --accent: #b85d19;
+      --danger: #b91c1c;
       --border: #dce4dc;
       --ok: #1b7a3d;
       --warn: #b45309;
@@ -42,6 +43,11 @@
     .btn-primary:hover { background: var(--primary-dark); }
     .btn-accent { background: var(--accent); color: #fff; }
     .btn-outline { background: #fff; color: var(--ink); border: 1px solid var(--border); }
+    .btn-del {
+      background: #fef2f2; color: var(--danger); border: 1px solid #fecaca;
+      padding: 5px 9px; font-size: 12px; border-radius: 6px;
+    }
+    .btn-del:hover { background: var(--danger); color: #fff; }
     .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
     .kpi { background: #f9fbf9; border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
     .kpi .label { font-size: 12px; color: var(--muted); }
@@ -254,7 +260,7 @@
         <table>
           <thead>
             <tr>
-              <th>तारीख</th><th>पीक/बॅच</th><th>माध्यम</th><th>क्विंटल</th><th>दर (₹/क्विं.)</th><th>एकूण रक्कम (₹)</th><th>शेरा</th>
+              <th>तारीख</th><th>पीक/बॅच</th><th>माध्यम</th><th>क्विंटल</th><th>दर (₹/क्विं.)</th><th>एकूण रक्कम (₹)</th><th>शेरा</th><th>कृती</th>
             </tr>
           </thead>
           <tbody id="salesTbody"></tbody>
@@ -268,7 +274,7 @@
         <table>
           <thead>
             <tr>
-              <th>तारीख</th><th>पीक/बॅच</th><th>प्रकार</th><th>रक्कम (₹)</th><th>शेरा</th>
+              <th>तारीख</th><th>पीक/बॅच</th><th>प्रकार</th><th>रक्कम (₹)</th><th>शेरा</th><th>कृती</th>
             </tr>
           </thead>
           <tbody id="expensesTbody"></tbody>
@@ -290,6 +296,10 @@
 
     function todayISO() {
       return new Date().toISOString().slice(0, 10);
+    }
+
+    function makeEntryId(prefix) {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     }
 
     function getPins() {
@@ -413,13 +423,41 @@
           body: JSON.stringify(payload)
         });
         document.getElementById("syncBadge").innerHTML = `<span class="badge-ok">● शीट सिंक सुरू</span>`;
-        setStatus(`नोंद सेव्ह झाली आणि <strong>${payload.userId}</strong> साठी Google Sheet मध्ये पाठवली आहे.`);
+        if (payload.action === "delete") {
+          setStatus(`नोंद अ‍ॅपमधून काढली आणि <strong>${payload.userId}</strong> साठी Google Sheet मधून हटवण्याची विनंती पाठवली आहे.`);
+        } else {
+          setStatus(`नोंद सेव्ह झाली आणि <strong>${payload.userId}</strong> साठी Google Sheet मध्ये पाठवली आहे.`);
+        }
       } catch (err) {
         pending.push(payload);
         setPending(pending);
         document.getElementById("syncBadge").innerHTML = `<span class="badge-warn">● प्रलंबित</span>`;
-        setStatus(`ऑफलाइन नोंद जतन झाली. इंटरनेट आल्यावर 'प्रलंबित सिंक' दाबा.`);
+        setStatus(`ऑफलाइन बदल जतन झाला. इंटरनेट आल्यावर 'प्रलंबित सिंक' दाबा.`);
       }
+    }
+
+    async function deleteEntry(type, entryId, summaryText) {
+      const uid = getSessionUser();
+      if (!uid || !entryId) return;
+
+      const ok = confirm(`ही नोंद कायमची हटवायची का?\n\n${summaryText}\n\n(ही नोंद अ‍ॅप व Google Sheet मधून हटवली जाईल)`);
+      if (!ok) return;
+
+      const data = loadUserData(uid);
+      if (type === "sale") {
+        data.sales = data.sales.filter(s => String(s.entryId) !== String(entryId));
+      } else if (type === "expense") {
+        data.expenses = data.expenses.filter(x => String(x.entryId) !== String(entryId));
+      }
+      saveUserData(uid, data);
+      renderAll();
+
+      await sendPayloadToSheet({
+        action: "delete",
+        userId: uid,
+        type,
+        entryId
+      });
     }
 
     async function retryPendingSync() {
@@ -450,6 +488,7 @@
       const uid = getSessionUser();
       if (!uid) return;
       const entry = {
+        entryId: makeEntryId("exp"),
         userId: uid,
         type: "expense",
         date: document.getElementById("expDate").value,
@@ -474,6 +513,7 @@
       const qtyQuintal = Number(document.getElementById("saleQty").value) || 0;
       const rateQuintal = Number(document.getElementById("saleRate").value) || 0;
       const entry = {
+        entryId: makeEntryId("sale"),
         userId: uid,
         type: "sale",
         date: document.getElementById("saleDate").value,
@@ -495,6 +535,10 @@
 
     function fmtINR(n) {
       return "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 });
+    }
+
+    function escapeAttr(str) {
+      return String(str || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/'/g, "&#39;").replace(/</g, "&lt;");
     }
 
     function renderAll() {
@@ -526,30 +570,41 @@
       document.getElementById("kpiMargin").textContent = `नफा प्रमाण: ${marginPct.toFixed(1)}%`;
 
       document.getElementById("salesTbody").innerHTML = sales.length
-        ? sales.map(s => `
-          <tr>
-            <td>${s.date}</td>
-            <td>${s.crop}</td>
-            <td>${s.channel}</td>
-            <td>${Number(s.qtyQuintal).toFixed(2)}</td>
-            <td>${fmtINR(s.rateQuintal)}</td>
-            <td>${fmtINR(Number(s.qtyQuintal) * Number(s.rateQuintal))}</td>
-            <td>${s.notes || "-"}</td>
-          </tr>
-        `).join("")
-        : `<tr><td colspan="7" style="color:var(--muted);">अद्याप विक्री नोंद नाही.</td></tr>`;
+        ? sales.map((s, idx) => {
+            const id = s.entryId || `sale_row_${idx + 2}`;
+            const amt = Number(s.totalAmount) || (Number(s.qtyQuintal) * Number(s.rateQuintal)) || 0;
+            const summary = `विक्री | ${s.date} | ${s.crop} | ${Number(s.qtyQuintal).toFixed(2)} क्विं. | ${fmtINR(amt)}`;
+            return `
+              <tr>
+                <td>${s.date}</td>
+                <td>${s.crop}</td>
+                <td>${s.channel}</td>
+                <td>${Number(s.qtyQuintal).toFixed(2)}</td>
+                <td>${fmtINR(s.rateQuintal)}</td>
+                <td>${fmtINR(amt)}</td>
+                <td>${s.notes || "-"}</td>
+                <td><button class="btn-del" onclick="deleteEntry('sale', '${escapeAttr(id)}', '${escapeAttr(summary)}')">हटवा</button></td>
+              </tr>
+            `;
+          }).join("")
+        : `<tr><td colspan="8" style="color:var(--muted);">अद्याप विक्री नोंद नाही.</td></tr>`;
 
       document.getElementById("expensesTbody").innerHTML = expenses.length
-        ? expenses.map(x => `
-          <tr>
-            <td>${x.date}</td>
-            <td>${x.crop}</td>
-            <td>${x.category}</td>
-            <td>${fmtINR(x.amount)}</td>
-            <td>${x.notes || "-"}</td>
-          </tr>
-        `).join("")
-        : `<tr><td colspan="5" style="color:var(--muted);">अद्याप खर्च नोंद नाही.</td></tr>`;
+        ? expenses.map((x, idx) => {
+            const id = x.entryId || `exp_row_${idx + 2}`;
+            const summary = `खर्च | ${x.date} | ${x.crop} | ${x.category} | ${fmtINR(x.amount)}`;
+            return `
+              <tr>
+                <td>${x.date}</td>
+                <td>${x.crop}</td>
+                <td>${x.category}</td>
+                <td>${fmtINR(x.amount)}</td>
+                <td>${x.notes || "-"}</td>
+                <td><button class="btn-del" onclick="deleteEntry('expense', '${escapeAttr(id)}', '${escapeAttr(summary)}')">हटवा</button></td>
+              </tr>
+            `;
+          }).join("")
+        : `<tr><td colspan="6" style="color:var(--muted);">अद्याप खर्च नोंद नाही.</td></tr>`;
     }
 
     document.getElementById("expDate").value = todayISO();
